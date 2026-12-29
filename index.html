@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sport days</title>
+<meta name="description" content="One square for every day of the year: light blue when I did sport, empty when I did not.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%235bb8f5'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1117);--ink:light-dark(#1f2328,#f0f6fc);--soft:light-dark(#59636e,#9198a1);--line:light-dark(#d1d9e0,#3d444d);--empty:light-dark(#ebedf0,#1c232c);--edge:light-dark(#1b1f230f,#ffffff0d);--sport:light-dark(#5bb8f5,#7cc8ff);--btn:light-dark(#7cc8ff,#7cc8ff);--bad:light-dark(#b42318,#ff8a80)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:clamp(24px,5vw,56px) max(16px,3vw)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+button:disabled{cursor:default;opacity:.45}
+.nav{width:44px;height:44px;border:1px solid var(--line);border-radius:8px;background:none;font-size:20px;line-height:1}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+h1{margin:0;font-size:clamp(26px,4vw,36px);line-height:1.1;font-weight:600}
+.years{display:flex;align-items:center;gap:8px}
+#year{min-width:56px;text-align:center;font-weight:600}
+</style>
+<header>
+  <h1>Sport days</h1>
+  <div class="years">
+    <button class="nav" id="prevYear" aria-label="Previous year">‹</button>
+    <span id="year"></span>
+    <button class="nav" id="nextYear" aria-label="Next year">›</button>
+  </div>
+</header>
+
+<style>
+.frame{border:1px solid var(--line);border-radius:10px;padding:16px}
+#grid{display:grid;gap:16px}
+.block{display:grid;grid-template-rows:20px;gap:3px;font-size:13px;color:var(--soft)}
+.block span{width:0;white-space:nowrap;line-height:20px}
+.block .wd{align-self:center;line-height:1}
+#grid button{aspect-ratio:1;width:100%;padding:0;border:0;border-radius:20%;background:var(--empty);box-shadow:inset 0 0 0 1px var(--edge)}
+#grid button.on{background:var(--sport)}
+#grid button.later{background:none;box-shadow:inset 0 0 0 1px var(--line);opacity:.55}
+#grid button.sel{outline:2px solid var(--ink);outline-offset:1px;opacity:1}
+@media(max-width:600px){.frame{padding:12px}.block{gap:2px}}
+</style>
+<div class="frame">
+  <div id="grid" role="group" aria-label="Days of the year"></div>
+</div>
+
+<style>
+.day{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:20px}
+.pick{display:flex;align-items:center;gap:8px}
+#date{min-width:190px;text-align:center;font-weight:600}
+#mark{width:100%;min-height:48px;padding:0 24px;border:1px solid transparent;border-radius:8px;background:var(--btn);color:#0b2236;font-weight:600}
+#mark.undo{background:none;color:var(--ink);border-color:var(--line)}
+#recent,#inYear{margin:8px 0 0;text-align:center;color:var(--soft)}
+#inYear{margin-top:2px}
+#note{margin:12px 0 0;min-height:24px;color:var(--soft)}
+#note.bad{color:var(--bad)}
+@media(max-width:600px){.pick{width:100%;justify-content:space-between}#date{min-width:0}#mark,.log{width:100%}}
+</style>
+<div class="day">
+  <div class="pick">
+    <button class="nav" id="prevDay" aria-label="Previous day">‹</button>
+    <span id="date" aria-live="polite"></span>
+    <button class="nav" id="nextDay" aria-label="Next day">›</button>
+  </div>
+  <div class="log">
+    <button id="mark" disabled>Loading</button>
+    <p id="recent"></p>
+    <p id="inYear"></p>
+  </div>
+</div>
+<p id="note" role="status"></p>
+<style>
+dialog{width:min(440px,calc(100vw - 32px));border:1px solid var(--line);border-radius:12px;padding:24px;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0008}
+dialog h2{margin:0 0 8px;font-size:20px}
+dialog p{margin:0 0 16px;color:var(--soft)}
+dialog label{display:block;font-weight:600;margin-bottom:6px}
+dialog input{width:100%;height:44px;font:inherit;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:none;color:inherit}
+.acts{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.acts button,#forget{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:8px;background:none}
+.acts #save{background:var(--btn);border-color:transparent;color:#0b2236;font-weight:600}
+#keyNote{margin:12px 0 0;color:var(--bad)}#keyNote:empty{display:none}
+#forget{margin-top:24px;font-size:14px;color:var(--soft)}
+</style>
+<button id="forget" hidden>Disconnect this device</button>
+<dialog id="dlg" aria-labelledby="dlgT">
+  <form id="keyForm">
+    <h2 id="dlgT">Connect this device</h2>
+    <p>Only the owner of this page can log days. If that is you, paste your GitHub access key once. It stays in this browser and is sent only to GitHub.</p>
+    <label for="token">GitHub access key</label>
+    <input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+    <p id="keyNote" role="alert"></p>
+    <div class="acts"><button type="button" id="cancel">Cancel</button><button id="save">Connect</button></div>
+  </form>
+</dialog>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parse=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>key(new Date());
+const nice=k=>parse(k).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+const MIN=2000;
+// Leave these empty on yourname.github.io/repo. Fill them in if you use your own domain.
+const OWNER='', REPO='';
+const FILE='sport.json', KEY='sport-days-key';
+const owner=OWNER||location.hostname.split('.')[0];
+const repo=REPO||location.pathname.split('/').filter(p=>p&&!p.endsWith('.html'))[0]||location.hostname;
+const API=`https://api.github.com/repos/${owner}/${repo}/contents/${FILE}`;
+let year=new Date().getFullYear(), sel=today(), seen=today();
+let days=new Set(), cells={}, ready=false, busy=false, token='';
+try{token=localStorage.getItem(KEY)||''}catch{}
+
+const note=(t='',bad=false)=>{$('note').textContent=t;$('note').className=bad?'bad':''};
+
+// The year is one strip on a wide screen, two halves on a medium one, three parts on a phone.
+const parts=()=>{const w=$('grid').clientWidth;return w>=760?1:w>=440?2:3};
+let shown=0;
+function build(){
+  const g=$('grid'), months=12/(shown=parts());
+  g.replaceChildren(); cells={};
+  const blocks=[];
+  for(let m=0;m<12;m+=months){
+    const lead=new Date(year,m,1).getDay(), len=Math.round((Date.UTC(year,m+months,1)-Date.UTC(year,m,1))/864e5);
+    blocks.push({m,lead,len});
+  }
+  const weeks=Math.max(...blocks.map(b=>Math.ceil((b.lead+b.len)/7)));
+  for(const{m,lead,len}of blocks){
+    const box=document.createElement('div');
+    box.className='block'; box.style.gridTemplateColumns=`32px repeat(${weeks},minmax(0,1fr))`;
+    const label=(t,row,col,cls='')=>{const e=document.createElement('span');e.textContent=t;e.className=cls;e.style.gridArea=`${row}/${col}`;box.append(e)};
+    [['Mon',3],['Wed',5],['Fri',7]].forEach(([t,row])=>label(t,row,1,'wd'));
+    for(let i=0;i<len;i++){
+      const d=new Date(year,m,1+i), k=key(d), n=i+lead, col=Math.floor(n/7)+2, b=document.createElement('button');
+      if(d.getDate()===1)label(d.toLocaleDateString('en-GB',{month:'short'}).slice(0,3),1,col);
+      b.dataset.k=k; b.style.gridArea=`${n%7+2}/${col}`;
+      cells[k]=b; box.append(b);
+    }
+    g.append(box);
+  }
+  paint();
+}
+function paint(){
+  const t=today();
+  for(const k in cells){
+    const b=cells[k], on=days.has(k), later=k>t;
+    b.className=(on?'on ':'')+(later?'later ':'')+(k===sel?'sel':'');
+    b.tabIndex=k===sel?0:-1;
+    b.title=`${nice(k)}: ${on?'sport':later?'still to come':'no sport'}`;
+    b.setAttribute('aria-label',b.title);
+  }
+  const n=[...days].filter(k=>k.startsWith(year+'-')).length;
+  $('inYear').textContent=ready?`${n} ${n===1?'day':'days'} in ${year}`:'';
+  $('year').textContent=year;
+  $('prevYear').disabled=year<=MIN;
+  $('nextYear').disabled=year>=new Date().getFullYear()+1;
+  $('date').textContent=nice(sel);
+  const m=$('mark'), on=days.has(sel);
+  m.className=on?'undo':'';
+  m.disabled=!ready||busy||(sel>t&&!on);
+  m.textContent=!ready?'Loading':busy?'Saving':on?'Remove sport':sel===t?'I did sport today':sel>t?'Still to come':'Mark as sport day';
+  $('forget').hidden=!token;
+  const from=new Date(); from.setDate(from.getDate()-29);
+  const r=[...days].filter(k=>k>=key(from)&&k<=t).length;
+  $('recent').textContent=ready?`${r} ${r===1?'day':'days'} in the last 30 days`:'';
+}
+// Reads the list straight from GitHub (owner only), so it is always up to date.
+async function api(method,body){
+  const res=await fetch(API,{method,cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token},body:body&&JSON.stringify(body)});
+  if(method==='GET'&&res.status===404)return null;
+  if(!res.ok)throw Object.assign(new Error('GitHub '+res.status),{status:res.status});
+  return res.json();
+}
+const clean=list=>{if(!Array.isArray(list))throw new Error('bad file');return list.filter(k=>/^\d{4}-\d\d-\d\d$/.test(k))};
+async function readOwner(){
+  const f=await api('GET');
+  return{sha:f?.sha,list:f?clean(JSON.parse(atob(f.content.replace(/\s/g,'')))):[]};
+}
+async function readPublic(){
+  const res=await fetch(FILE+'?t='+Date.now(),{cache:'no-store'});
+  if(!res.ok)throw new Error('no file');
+  return clean(await res.json());
+}
+async function load(){
+  try{
+    let list;
+    if(token){
+      try{list=(await readOwner()).list}
+      catch(e){
+        list=await readPublic();
+        note(e.status===401?'Your GitHub key has expired or is wrong. Disconnect this device and connect it again.':"GitHub can't be reached, so the latest days may be missing.",true);
+      }
+    }else list=await readPublic();
+    days=new Set(list); ready=true; paint();
+  }catch{paint();$('mark').textContent='Unavailable';note("The saved days couldn't be loaded. Reload the page to try again.",true)}
+}
+// Always starts from the newest list, so two devices can't overwrite each other.
+async function write(k,add){
+  for(let i=0;;i++){
+    const{sha,list}=await readOwner(), next=new Set(list);
+    add?next.add(k):next.delete(k);
+    if(next.has(k)===list.includes(k))return next;
+    try{
+      await api('PUT',{message:`${add?'Sport on':'Remove'} ${k}`,content:btoa('['+[...next].sort().map(d=>`\n  "${d}"`).join(',')+'\n]\n'),...(sha&&{sha})});
+      return next;
+    }catch(e){if(i>1||![409,422].includes(e.status))throw e}
+  }
+}
+function setYear(y,k){
+  year=y; sel=k; build();
+}
+function pick(k,focus){
+  const y=parse(k).getFullYear();
+  if(y<MIN||y>new Date().getFullYear()+1)return;
+  note();
+  if(y!==year)setYear(y,k); else{sel=k;paint()}
+  if(focus)cells[k]?.focus({preventScroll:true});
+}
+const shift=(n,focus)=>{const d=parse(sel);d.setDate(d.getDate()+n);pick(key(d),focus)};
+
+$('grid').addEventListener('click',e=>{const k=e.target.dataset.k;if(k)pick(k)});
+$('grid').addEventListener('keydown',e=>{
+  const n={ArrowUp:-1,ArrowDown:1,ArrowLeft:-7,ArrowRight:7}[e.key];
+  if(n){e.preventDefault();shift(n,true)}
+});
+$('prevDay').onclick=()=>shift(-1);
+$('nextDay').onclick=()=>shift(1);
+const goYear=y=>{note();setYear(y,y===new Date().getFullYear()?today():`${y}-01-01`)};
+$('prevYear').onclick=()=>goYear(year-1);
+$('nextYear').onclick=()=>goYear(year+1);
+$('mark').onclick=async()=>{
+  if(busy||!ready)return;
+  if(!token){$('keyNote').textContent='';$('dlg').showModal();return}
+  const k=sel, on=days.has(k);
+  busy=true; note(); paint();
+  try{days=await write(k,!on);note(`${nice(k)}: ${on?'removed':'saved'}. Visitors will see it in a minute or two.`)}
+  catch(e){note(e.status===401?'Your GitHub key has expired or is wrong. Disconnect this device and connect it again.':[403,404].includes(e.status)?'Your key cannot change this repository. It needs Contents: Read and write.':"That didn't save. Please try again.",true)}
+  busy=false; paint();
+};
+$('cancel').onclick=()=>$('dlg').close();
+$('keyForm').onsubmit=async e=>{
+  e.preventDefault();
+  token=$('token').value.trim(); $('save').disabled=true; $('keyNote').textContent='';
+  try{
+    days=new Set((await readOwner()).list);
+    try{localStorage.setItem(KEY,token)}catch{}
+    $('token').value=''; $('dlg').close(); note('This device is connected. Tap the button to log a day.'); paint();
+  }catch(x){token='';$('keyNote').textContent=x.status===401?'GitHub did not accept this key.':"GitHub couldn't be reached. Please try again."}
+  $('save').disabled=false;
+};
+$('forget').onclick=()=>{token='';try{localStorage.removeItem(KEY)}catch{}note('This device is disconnected.');paint()};
+document.addEventListener('visibilitychange',()=>{
+  const t=today();
+  if(document.hidden||t===seen)return;
+  if(sel===seen)pick(t); else paint();
+  seen=t;
+});
+
+build();
+const ro=new ResizeObserver(()=>{if(parts()!==shown)build()});
+ro.observe($('grid'));
+load();
+}
+</script>
+</body>
+</html>
