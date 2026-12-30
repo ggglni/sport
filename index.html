@@ -39,6 +39,7 @@ h1{margin:0;font-size:clamp(26px,4vw,36px);line-height:1.1;font-weight:600}
 .stats{display:flex;justify-content:center;text-align:center;gap:clamp(24px,5vw,48px);min-height:72px;margin-bottom:20px}
 .stats p{margin:0;color:var(--soft);line-height:1.4}
 .stats b{display:block;color:var(--ink);font-size:clamp(36px,5vw,44px);line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
+.stats small{font-size:.55em;font-weight:600;color:var(--soft)}
 </style>
 <div class="stats">
   <p id="recent"></p>
@@ -155,7 +156,9 @@ function build(){
   }
   paint();
 }
-const stat=(id,n,when)=>{const b=document.createElement('b');b.textContent=n;$(id).replaceChildren(...ready?[b,` ${n===1?'day':'days'} ${when}`]:[])};
+// Targets: sport days in the last 30 days, and in a year.
+const GOAL30=5, GOALYEAR=50;
+const stat=(id,n,goal,when)=>{const b=document.createElement('b'),g=document.createElement('small');g.textContent=` / ${goal}`;b.append(n,g);$(id).replaceChildren(...ready?[b,` days ${when}`]:[])};
 function paint(){
   const t=today();
   for(const k in cells){
@@ -166,7 +169,7 @@ function paint(){
     b.setAttribute('aria-label',b.title);
   }
   const n=[...days].filter(k=>k.startsWith(year+'-')).length;
-  stat('inYear',n,`in ${year}`);
+  stat('inYear',n,GOALYEAR,`in ${year}`);
   $('year').textContent=year;
   $('prevYear').disabled=year<=MIN;
   $('nextYear').disabled=year>=new Date().getFullYear()+1;
@@ -178,7 +181,7 @@ function paint(){
   $('forget').hidden=!token;
   const from=new Date(); from.setDate(from.getDate()-29);
   const r=[...days].filter(k=>k>=key(from)&&k<=t).length;
-  stat('recent',r,'in the last 30 days');
+  stat('recent',r,GOAL30,'in the last 30 days');
 }
 // Reads the list straight from GitHub (owner only), so it is always up to date.
 async function api(method,body){
