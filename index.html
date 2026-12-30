@@ -36,6 +36,16 @@ h1{margin:0;font-size:clamp(26px,4vw,36px);line-height:1.1;font-weight:600}
 </header>
 
 <style>
+.stats{display:flex;gap:clamp(24px,5vw,48px);min-height:72px;margin-bottom:20px}
+.stats p{margin:0;color:var(--soft);line-height:1.4}
+.stats b{display:block;color:var(--ink);font-size:clamp(36px,5vw,44px);line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
+</style>
+<div class="stats">
+  <p id="recent"></p>
+  <p id="inYear"></p>
+</div>
+
+<style>
 .frame{border:1px solid var(--line);border-radius:10px;padding:16px}
 #grid{display:grid;gap:16px}
 .block{display:grid;grid-template-rows:20px;gap:3px;font-size:13px;color:var(--soft)}
@@ -57,8 +67,6 @@ h1{margin:0;font-size:clamp(26px,4vw,36px);line-height:1.1;font-weight:600}
 #date{min-width:190px;text-align:center;font-weight:600}
 #mark{width:100%;min-height:48px;padding:0 24px;border:1px solid transparent;border-radius:8px;background:var(--btn);color:#0b2236;font-weight:600}
 #mark.undo{background:none;color:var(--ink);border-color:var(--line)}
-#recent,#inYear{margin:8px 0 0;text-align:center;color:var(--soft)}
-#inYear{margin-top:2px}
 #note{margin:12px 0 0;min-height:24px;color:var(--soft)}
 #note.bad{color:var(--bad)}
 @media(max-width:600px){.pick{width:100%;justify-content:space-between}#date{min-width:0}#mark,.log{width:100%}}
@@ -71,8 +79,6 @@ h1{margin:0;font-size:clamp(26px,4vw,36px);line-height:1.1;font-weight:600}
   </div>
   <div class="log">
     <button id="mark" disabled>Loading</button>
-    <p id="recent"></p>
-    <p id="inYear"></p>
   </div>
 </div>
 <p id="note" role="status"></p>
@@ -149,6 +155,7 @@ function build(){
   }
   paint();
 }
+const stat=(id,n,when)=>{const b=document.createElement('b');b.textContent=n;$(id).replaceChildren(...ready?[b,` ${n===1?'day':'days'} ${when}`]:[])};
 function paint(){
   const t=today();
   for(const k in cells){
@@ -159,7 +166,7 @@ function paint(){
     b.setAttribute('aria-label',b.title);
   }
   const n=[...days].filter(k=>k.startsWith(year+'-')).length;
-  $('inYear').textContent=ready?`${n} ${n===1?'day':'days'} in ${year}`:'';
+  stat('inYear',n,`in ${year}`);
   $('year').textContent=year;
   $('prevYear').disabled=year<=MIN;
   $('nextYear').disabled=year>=new Date().getFullYear()+1;
@@ -171,7 +178,7 @@ function paint(){
   $('forget').hidden=!token;
   const from=new Date(); from.setDate(from.getDate()-29);
   const r=[...days].filter(k=>k>=key(from)&&k<=t).length;
-  $('recent').textContent=ready?`${r} ${r===1?'day':'days'} in the last 30 days`:'';
+  stat('recent',r,'in the last 30 days');
 }
 // Reads the list straight from GitHub (owner only), so it is always up to date.
 async function api(method,body){
